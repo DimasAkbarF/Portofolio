@@ -1,48 +1,238 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Route, Routes } from 'react-router';
+import { Curtain, type CurtainHandle } from '@/components/Curtain';
 import { Folio } from '@/components/Folio';
-import { mountScrollcraft } from '@/lib/scrollcraft';
+import { usePortfolioData } from '@/hooks/usePortfolioData';
 import { TitlePage } from '@/sections/TitlePage';
 import { WhoChapter } from '@/sections/WhoChapter';
 import { WorkChapter } from '@/sections/WorkChapter';
-import { RouteChapter } from '@/sections/RouteChapter';
 import { ProofChapter } from '@/sections/ProofChapter';
+import { RouteChapter } from '@/sections/RouteChapter';
 import { Colophon } from '@/sections/Colophon';
 
-export default function App() {
+const AdminPage = lazy(() => import('@/pages/AdminPage'));
+
+function PortfolioHome() {
+  const { data } = usePortfolioData();
+  const curtainRef = useRef<CurtainHandle>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const handleNavigate = useCallback((href: string, label: string) => {
+    setDrawerOpen(false);
+    curtainRef.current?.transitionTo(href, label);
+  }, []);
+
+  // Zero-reflow scroll & marquee engine + masked scroll-reveal observer
   useEffect(() => {
-    // Booting the engine measures the document and rewrites element heights,
-    // which is real main-thread work. Let the browser commit the first paint
-    // of the hero before it runs, so the motion layer is an enhancement rather
-    // than a cost paid against LCP.
-    // web.dev/articles/optimize-long-tasks
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => mountScrollcraft());
-    });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    document.documentElement.classList.add('js-motion');
+
+    const revealObs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-inview');
+          }
+        }
+      },
+      { threshold: 0.14 }
+    );
+    document.querySelectorAll('[data-reveal]').forEach((el) => revealObs.observe(el));
+
+    const heroEl = document.getElementById('top');
+    const marqueeTrack = document.querySelector<HTMLElement>('[data-dennis-marquee]');
+    const aboutBtn = document.querySelector<HTMLElement>('[data-dennis-about-btn]');
+    const domeWrap = document.querySelector<HTMLElement>('[data-dennis-dome-wrap]');
+    const domeShape = document.querySelector<HTMLElement>('[data-dennis-dome]');
+    const footer = document.querySelector<HTMLElement>('[data-dennis-footer]');
+    const ctaRail = document.querySelector<HTMLElement>('[data-dennis-cta-rail]');
+
+    let vh = window.innerHeight;
+    let vw = window.innerWidth;
+    let halfWidth = marqueeTrack ? marqueeTrack.scrollWidth / 2 : 0;
+
+    let marqueeX = 0;
+    let marqueeDir = -1;
+    let lastY = window.scrollY;
+    let targetVel = 0;
+    let smoothVel = 0;
+    let heroVisible = true;
+    let marqueeFrame = 0;
+    let scrollFrame = 0;
+
+    const measure = () => {
+      vh = window.innerHeight;
+      vw = window.innerWidth;
+      if (marqueeTrack) halfWidth = marqueeTrack.scrollWidth / 2;
+    };
+
+    const applyScrollTransforms = () => {
+      scrollFrame = 0;
+      const isDesktop = vw > 860;
+
+      if (aboutBtn && isDesktop) {
+        const r = aboutBtn.getBoundingClientRect();
+        if (r.top < vh && r.bottom > 0) {
+          aboutBtn.style.transform = `translate3d(0, ${(r.top / vh - 0.5) * -50}px, 0)`;
+        }
+      }
+
+      if (domeWrap && domeShape) {
+        const r = domeWrap.getBoundingClientRect();
+        const maxDome = isDesktop ? 110 : 48;
+        if (r.top < vh) {
+          const p = Math.max(0, Math.min(1, (vh - r.top) / vh));
+          domeShape.style.height = `${Math.max(0, maxDome * (1 - p * 1.15))}px`;
+          if (footer) {
+            footer.style.transform = isDesktop
+              ? `translate3d(0, ${(1 - p) * -65}px, 0)`
+              : 'none';
+          }
+          if (ctaRail) {
+            ctaRail.style.transform = isDesktop
+              ? `translate3d(${(1 - p) * -85}px, -50%, 0)`
+              : 'none';
+          }
+        }
+      }
+    };
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      lastY = y;
+
+      if (Math.abs(delta) > 0.5) {
+        marqueeDir = delta > 0 ? -1 : 1;
+        targetVel = Math.min(Math.abs(delta) * 0.45, 22);
+      }
+
+      if (!scrollFrame) {
+        scrollFrame = requestAnimationFrame(applyScrollTransforms);
+      }
+    };
+
+    const tickMarquee = () => {
+      if (!heroVisible || !marqueeTrack) {
+        marqueeFrame = 0;
+        return;
+      }
+
+      smoothVel += (targetVel - smoothVel) * 0.1;
+      targetVel *= 0.85;
+      if (targetVel < 0.05) targetVel = 0;
+
+      if (halfWidth > 0) {
+        marqueeX += marqueeDir * (1.15 + smoothVel);
+        if (marqueeX <= -halfWidth) marqueeX += halfWidth;
+        if (marqueeX >= 0) marqueeX -= halfWidth;
+        marqueeTrack.style.transform = `translate3d(${marqueeX}px, 0, 0)`;
+      }
+
+      marqueeFrame = requestAnimationFrame(tickMarquee);
+    };
+
+    const startMarquee = () => {
+      if (!marqueeFrame && heroVisible && marqueeTrack) {
+        marqueeFrame = requestAnimationFrame(tickMarquee);
+      }
+    };
+
+    const heroObs = new IntersectionObserver(
+      (entries) => {
+        heroVisible = entries[0]?.isIntersecting ?? true;
+        if (heroVisible) {
+          startMarquee();
+        } else if (marqueeFrame) {
+          cancelAnimationFrame(marqueeFrame);
+          marqueeFrame = 0;
+        }
+      },
+      { threshold: 0 }
+    );
+    if (heroEl) heroObs.observe(heroEl);
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
+    startMarquee();
+
     return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
+      cancelAnimationFrame(marqueeFrame);
+      cancelAnimationFrame(scrollFrame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+      revealObs.disconnect();
+      heroObs.disconnect();
+      document.documentElement.classList.remove('js-motion');
     };
   }, []);
 
   return (
     <>
-      <div className="sc-grain" aria-hidden="true" />
-      <div data-sc-progress aria-hidden="true" />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <Folio />
+
+      <Curtain ref={curtainRef} />
+
+      <Folio
+        isOpen={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        onNavigate={handleNavigate}
+      />
+
+      <TitlePage
+        settings={data.settings}
+        onNavigate={handleNavigate}
+        onOpenMenu={() => setDrawerOpen(true)}
+      />
 
       <main id="main-content" tabIndex={-1}>
-        <TitlePage />
-        <WhoChapter />
-        <WorkChapter />
-        <RouteChapter />
-        <ProofChapter />
+        <WhoChapter
+          settings={data.settings}
+          skills={data.skills}
+          onNavigate={handleNavigate}
+        />
+        <WorkChapter projects={data.projects} githubUrl={data.settings.github_url} />
+        <ProofChapter projects={data.projects} certificates={data.certificates} />
+        <RouteChapter timeline={data.timeline} certificates={data.certificates} />
       </main>
 
-      <Colophon />
+      <Colophon settings={data.settings} />
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<PortfolioHome />} />
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense
+            fallback={
+              <div
+                style={{
+                  minHeight: '100vh',
+                  background: '#141516',
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                Loading Admin...
+              </div>
+            }
+          >
+            <AdminPage />
+          </Suspense>
+        }
+      />
+      <Route path="*" element={<PortfolioHome />} />
+    </Routes>
   );
 }

@@ -1,85 +1,69 @@
-import { bottomSkills, topSkills } from '@/data/skills';
+import { Magnetic } from '@/components/Magnetic';
+import type { DbSkill, SiteSettings } from '@/lib/portfolio-api';
 
-export function WhoChapter() {
+type WhoChapterProps = {
+  settings: SiteSettings;
+  skills: DbSkill[];
+  onNavigate: (href: string, label: string) => void;
+};
+
+export function WhoChapter({ settings, skills, onNavigate }: WhoChapterProps) {
+  const handleAboutClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    onNavigate('#route', 'Route');
+  };
+
   return (
-    <section
-      id="who"
-      className="chapter"
-      data-sc-act="flow"
-      aria-labelledby="who-title"
-    >
-      <div className="sc-wrap">
-        <header className="chapter-head">
-          <span className="chapter-head__index" data-sc-parallax="1.1" aria-hidden="true">
-            01
-          </span>
-          <div>
-            <span className="sc-label chapter-head__kicker">Chapter one</span>
-            <h2
-              id="who-title"
-              className="sc-display sc-display--lg chapter-head__title"
-              data-sc-in
-            >
-              Who
-            </h2>
-          </div>
-        </header>
+    <section id="about" className="section-light" aria-labelledby="about-heading">
+      <h2 id="about-heading" className="sr-only">
+        About Dimas Akbar
+      </h2>
 
-        <div className="who-grid">
-          <figure className="who-portrait" data-sc-parallax="0.5">
-            <img
-              data-sc-reveal="up"
-              src="/assets/About.webp"
-              srcSet="/assets/About-400.webp 400w, /assets/About-600.webp 600w, /assets/About.webp 899w"
-              sizes="(max-width: 860px) 86vw, 34vw"
-              alt="Portrait of Dimas Akbar, web developer behind dimasakbar.xyz"
-              width={899}
-              height={1280}
-              loading="lazy"
-              decoding="async"
-            />
-        
-          </figure>
+      <div className="about-grid" data-reveal>
+        <p className="about-lead reveal-fade">{settings.about_lead}</p>
 
-          <div className="who-prose">
-            <p data-sc-in>
-              Dimas Akbar Faturohman is a Web developer and Informatics Engineering student at Universitas Pamulang, Indonesia.
-            </p>
-            <p data-sc-in>
-              I work in React, TypeScript and Tailwind, and I lean on animation only when it
-              carries meaning — a reveal should explain structure, not decorate it.{' '}
-              <a className="footnote-ref" href="#who-note">
-                1
+        <div className="about-side">
+          <p className="about-sub reveal-fade">{settings.about_bio}</p>
+
+          <div data-dennis-about-btn>
+            <Magnetic strength={0.28} innerStrength={0.18}>
+              <a
+                href="#route"
+                className="btn-circle btn-circle--photo"
+                onClick={handleAboutClick}
+                aria-label="About me"
+              >
+                <img
+                  className="btn-circle__photo"
+                  src={settings.footer_avatar_url || '/assets/About-studio.webp'}
+                  alt="Dimas Akbar"
+                  width={174}
+                  height={174}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="btn-circle__scrim" aria-hidden="true" />
+                <span className="btn-circle__fill" aria-hidden="true" />
+                <span className="btn-circle__text magnetic-inner" data-magnetic-inner>
+                  About me
+                </span>
               </a>
-            </p>
-            <p data-sc-in>
-              Outside the browser I work on Android at the system level: shell modules and a
-              custom kernel for a device I happen to own. That work taught me the same
-              lesson as the web, from the other direction — every optimisation costs
-              something, and the bill arrives on a real device.
-            </p>
-
-            <p className="who-note" id="who-note" data-sc-in>
-              <span className="footnote-ref">1.</span> Motion is a language for hierarchy
-              and continuity. When it does neither, it is noise with a frame budget.
-            </p>
-
-            <div className="skills-index" data-sc-in data-sc-stagger="45">
-              <h3>In the kit</h3>
-              <ul>
-                {[
-                  ...topSkills.map((skill) => ({ name: skill.name, tier: 'core' })),
-                  ...bottomSkills.map((skill) => ({ name: skill.name, tier: 'working' })),
-                ].map((skill) => (
-                  <li key={skill.name}>
-                    <span>{skill.name}</span>
-                    <span>{skill.tier}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            </Magnetic>
           </div>
         </div>
+      </div>
+
+      <div className="skills-strip reveal-fade" data-reveal>
+        <span className="micro-label" style={{ marginBottom: 0 }}>
+          In The Kit
+        </span>
+        <ul className="skills-pills" aria-label="Technical skills">
+          {skills.map((skill) => (
+            <li key={skill.id} className="skill-tag">
+              {skill.name}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

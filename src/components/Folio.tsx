@@ -1,116 +1,200 @@
-import { useEffect, useState } from 'react';
-import { chapters, landmarks } from '@/lib/landmarks';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Magnetic } from '@/components/Magnetic';
+
+type NavItem = {
+  id: string;
+  href: string;
+  label: string;
+};
+
+const NAV_ITEMS: NavItem[] = [
+  { id: 'top', href: '#top', label: 'Home' },
+  { id: 'work', href: '#work', label: 'Work' },
+  { id: 'about', href: '#about', label: 'About' },
+  { id: 'route', href: '#route', label: 'Route' },
+  { id: 'contact', href: '#contact', label: 'Contact' },
+];
+
+type FolioProps = {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onNavigate: (href: string, label: string) => void;
+};
 
 /**
- * The press proof margin. A bespoke apparatus — not an engine device.
- *
- * As each chapter is read its stamp presses into the margin and stays pressed,
- * so the left edge accumulates the reading. The folio number walks all six
- * leaves; the stamps only mark the four chapters. It flips its own ink when a
- * dark plate is under it, and below 1024px it folds into a bottom rail rather
- * than disappearing.
+ * Floating magnetic hamburger + elastic curved SVG right drawer.
+ * Appears smoothly once the viewport scrolls past the top hero threshold.
  */
-export function Folio() {
-  const [active, setActive] = useState(0);
-  const [reached, setReached] = useState(-1);
-  const [hidden, setHidden] = useState(false);
+export function Folio({ isOpen, onOpenChange, onNavigate }: FolioProps) {
+  const [fabVisible, setFabVisible] = useState(false);
+  const [activeId, setActiveId] = useState('top');
+  const curvePathRef = useRef<SVGPathElement>(null);
+  const curveFrameRef = useRef(0);
 
-  useEffect(() => {
-    let frame = 0;
-    let lastY = window.scrollY;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const animateCurve = useCallback((fromX: number, toX: number, duration: number) => {
+    cancelAnimationFrame(curveFrameRef.current);
+    const pathEl = curvePathRef.current;
+    if (!pathEl) return;
 
-    const read = () => {
-      frame = 0;
-      const mid = window.innerHeight * 0.42;
-      let idx = 0;
-      for (let i = 0; i < landmarks.length; i++) {
-        const el = document.getElementById(landmarks[i].id);
-        if (el && el.getBoundingClientRect().top <= mid) idx = i;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      pathEl.setAttribute('d', 'M120,0 L120,1000 L120,1000 Q120,500 120,0 Z');
+      return;
+    }
+
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const cx = fromX + (toX - fromX) * ease;
+      pathEl.setAttribute('d', `M120,0 L120,1000 L120,1000 Q${cx},500 120,0 Z`);
+      if (t < 1) {
+        curveFrameRef.current = requestAnimationFrame(tick);
       }
-      const atEnd =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 2;
-      if (atEnd) idx = landmarks.length - 1;
-      setActive(idx);
-      setReached((prev) => {
-        const activeChapter = chapters.reduce(
-          (acc, c, ci) => (landmarks.findIndex((l) => l.id === c.id) <= idx ? ci : acc),
-          -1
-        );
-        return Math.max(prev, activeChapter);
-      });
-
-      const y = window.scrollY;
-      const dy = y - lastY;
-      lastY = y;
-      setHidden((prev) => {
-        if (reduce.matches || y < 100) return false;
-        if (dy > 6) return true;
-        if (dy < -6) return false;
-        return prev;
-      });
     };
-
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(read);
-    };
-
-    read();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    reduce.addEventListener('change', onScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      reduce.removeEventListener('change', onScroll);
-    };
+    curveFrameRef.current = requestAnimationFrame(tick);
   }, []);
 
-  const current = landmarks[active] ?? landmarks[0];
-  const folioNum = String(active + 1).padStart(2, '0');
-  const total = String(landmarks.length).padStart(2, '0');
+  useEffect(() => {
+    if (isOpen) {
+      document.body.classList.add('is-locked');
+      animateCurve(-90, 120, 800);
+    } else {
+      document.body.classList.remove('is-locked');
+      animateCurve(120, -90, 650);
+    }
+    return () => cancelAnimationFrame(curveFrameRef.current);
+  }, [isOpen, animateCurve]);
+
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        setFabVisible(y > 140);
+
+        const mid = window.innerHeight * 0.4;
+        let current = 'top';
+        for (const item of NAV_ITEMS) {
+          const el = document.getElementById(item.id);
+          if (el && el.getBoundingClientRect().top <= mid) {
+            current = item.id;
+          }
+        }
+        setActiveId(current);
+      });
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onOpenChange(false);
+      }
+    };
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onOpenChange]);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, item: NavItem) => {
+    e.preventDefault();
+    onOpenChange(false);
+    onNavigate(item.href, item.label);
+  };
 
   return (
-    <nav
-      className="folio"
-      data-tone={current.tone}
-      data-hidden={hidden ? 'true' : 'false'}
-      aria-label="Chapters"
-    >
-      <div>
-        <span className="folio__mark" aria-hidden="true">
-          DA
-        </span>
+    <>
+      <div
+        className={`menu-fab ${fabVisible ? 'is-visible' : ''} ${isOpen ? 'is-open' : ''}`.trim()}
+      >
+        <Magnetic strength={0.22} innerStrength={0.14}>
+          <button
+            type="button"
+            style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isOpen}
+            aria-controls="site-drawer"
+            onClick={() => onOpenChange(!isOpen)}
+          >
+            <span className="menu-fab__bars magnetic-inner" data-magnetic-inner>
+              <span />
+              <span />
+            </span>
+          </button>
+        </Magnetic>
       </div>
 
-      <ol className="folio__stamps">
-        {chapters.map((c, ci) => {
-          const isActive = current.id === c.id;
-          const isPressed = ci <= reached;
-          return (
-            <li key={c.id}>
+      <div
+        className={`drawer-backdrop ${isOpen ? 'is-open' : ''}`.trim()}
+        onClick={() => onOpenChange(false)}
+        aria-hidden="true"
+      />
+
+      <aside
+        id="site-drawer"
+        className={`drawer ${isOpen ? 'is-open' : ''}`.trim()}
+        aria-label="Site navigation"
+        aria-hidden={!isOpen}
+      >
+        <div className="drawer__grid" aria-hidden="true" />
+        <svg
+          className="drawer__curve"
+          viewBox="0 0 120 1000"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path ref={curvePathRef} d="M120,0 L120,1000 L120,1000 Q-90,500 120,0 Z" />
+        </svg>
+
+        <div className="drawer__content">
+          <div className="drawer__label">Navigation</div>
+          <nav aria-label="Primary drawer">
+            <ul className="drawer__nav">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.id} className={activeId === item.id ? 'is-active' : undefined}>
+                  <span className="drawer__dot" aria-hidden="true" />
+                  <a href={item.href} onClick={(e) => handleNavClick(e, item)}>
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+
+        <div className="drawer__foot">
+          <small>Socials</small>
+          <ul className="drawer__socials">
+            <li>
               <a
-                className="stamp"
-                href={`#${c.id}`}
-                aria-label={`${c.num} ${c.label}`}
-                data-pressed={isPressed ? 'true' : 'false'}
-                data-active={isActive ? 'true' : 'false'}
-                aria-current={isActive ? 'true' : undefined}
+                href="https://github.com/DimasAkbarF"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <span className="stamp__num">{c.num}</span>
-                <span className="stamp__label">{c.label}</span>
+                GitHub
               </a>
             </li>
-          );
-        })}
-      </ol>
-
-      <p className="folio__foot">
-        <b>{folioNum}</b> / {total}
-        <span className="folio__running-inline"> — {current.label}</span>
-      </p>
-    </nav>
+            <li>
+              <a
+                href="https://www.instagram.com/dimasakbr29"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Instagram
+              </a>
+            </li>
+            <li>
+              <a href="https://dimasakbar.xyz/">dimasakbar.xyz</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </>
   );
 }
