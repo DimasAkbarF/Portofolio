@@ -297,6 +297,7 @@ async function main() {
     ['MongoDB', 'working', 10],
     ['GitHub', 'working', 11],
     ['Vite', 'working', 12],
+    ['WordPress', 'working', 13],
   ];
   for (const [name, tier, order] of skillSeeds) {
     await sql`

@@ -15,6 +15,7 @@ const DEFAULT_SKILL_NAMES: Array<{ name: string; tier: 'core' | 'working' }> = [
   { name: 'MongoDB', tier: 'working' },
   { name: 'GitHub', tier: 'working' },
   { name: 'Vite', tier: 'working' },
+  { name: 'WordPress', tier: 'working' },
 ];
 
 export type SiteSettings = {

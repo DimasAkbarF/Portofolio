@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import { Magnetic } from '@/components/Magnetic';
+import { getSkillIcon } from '@/data/skills';
 import type { DbSkill, SiteSettings } from '@/lib/portfolio-api';
 
 type WhoChapterProps = {
@@ -58,11 +60,30 @@ export function WhoChapter({ settings, skills, onNavigate }: WhoChapterProps) {
           In The Kit
         </span>
         <ul className="skills-pills" aria-label="Technical skills">
-          {skills.map((skill) => (
-            <li key={skill.id} className="skill-tag">
-              {skill.name}
-            </li>
-          ))}
+          {skills.map((skill) => {
+            const meta = getSkillIcon(skill.name);
+            return (
+              <li
+                key={skill.id}
+                className="skill-tag"
+                data-invert-hover={meta?.invertOnHover ? 'true' : undefined}
+              >
+                {meta ? (
+                  <svg
+                    className="skill-tag__icon"
+                    viewBox="0 0 24 24"
+                    width={16}
+                    height={16}
+                    aria-hidden="true"
+                    style={{ '--skill-color': meta.color } as CSSProperties}
+                  >
+                    <path d={meta.icon.path} />
+                  </svg>
+                ) : null}
+                <span>{skill.name}</span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
