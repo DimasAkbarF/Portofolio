@@ -1,13 +1,15 @@
 import { Magnetic } from '@/components/Magnetic';
+import { TextScramble } from '@/components/TextScramble';
 import type { SiteSettings } from '@/lib/portfolio-api';
 
 type TitlePageProps = {
   settings: SiteSettings;
+  revealed?: boolean;
   onNavigate: (href: string, label: string) => void;
   onOpenMenu: () => void;
 };
 
-export function TitlePage({ settings, onNavigate, onOpenMenu }: TitlePageProps) {
+export function TitlePage({ settings, revealed = false, onNavigate, onOpenMenu }: TitlePageProps) {
   const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, href: string, label: string) => {
     e.preventDefault();
     onNavigate(href, label);
@@ -64,9 +66,22 @@ export function TitlePage({ settings, onNavigate, onOpenMenu }: TitlePageProps) 
       <div className="hero-center">
         <span className="status-chip">
           <span className="status-dot" aria-hidden="true" />
-          {settings.hero_badge}
+          <TextScramble
+            text={settings.hero_badge}
+            trigger={revealed}
+            delay={40}
+            duration={720}
+          />
         </span>
-        <p className="hero-statement">{settings.hero_statement}</p>
+        <p className="hero-statement">
+          <TextScramble
+            text={settings.hero_statement}
+            trigger={revealed}
+            delay={140}
+            duration={920}
+            replayOnHover
+          />
+        </p>
       </div>
 
       <div className="hero-mid">

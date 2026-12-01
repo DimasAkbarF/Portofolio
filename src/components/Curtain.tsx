@@ -5,6 +5,10 @@ export type CurtainHandle = {
   transitionTo: (targetSelector: string, label: string) => void;
 };
 
+type CurtainProps = {
+  onIntroReveal?: () => void;
+};
+
 const GREETINGS = [
   'Halo',
   'Hello',
@@ -24,13 +28,21 @@ const FLAT_PATH = 'M0,0 L1440,0 L1440,0 Q720,0 0,0 Z';
  * Renders null during SSR / initial hydration so static HTML stays fully
  * indexable and hydration never mismatches.
  */
-export const Curtain = forwardRef<CurtainHandle>(function Curtain(_props, ref) {
+export const Curtain = forwardRef<CurtainHandle, CurtainProps>(function Curtain(
+  { onIntroReveal },
+  ref
+) {
   const [mounted, setMounted] = useState(false);
   const [phase, setPhase] = useState<'up' | 'cover' | 'down'>('up');
   const [wordVisible, setWordVisible] = useState(false);
   const [word, setWord] = useState(GREETINGS[0]);
   const [pathD, setPathD] = useState(FLAT_PATH);
   const timersRef = useRef<number[]>([]);
+  const onIntroRevealRef = useRef(onIntroReveal);
+
+  useEffect(() => {
+    onIntroRevealRef.current = onIntroReveal;
+  }, [onIntroReveal]);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -48,6 +60,7 @@ export const Curtain = forwardRef<CurtainHandle>(function Curtain(_props, ref) {
       setPhase('up');
       setWordVisible(false);
       document.body.classList.remove('is-locked');
+      onIntroRevealRef.current?.();
       return;
     }
 
@@ -71,6 +84,7 @@ export const Curtain = forwardRef<CurtainHandle>(function Curtain(_props, ref) {
       setPhase('up');
       setPathD(FLAT_PATH);
       document.body.classList.remove('is-locked');
+      onIntroRevealRef.current?.();
     }, elapsed + 220);
   }, [clearTimers, schedule]);
 
