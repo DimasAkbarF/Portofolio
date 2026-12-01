@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Route, Routes } from 'react-router';
 import { Curtain, type CurtainHandle } from '@/components/Curtain';
 import { Folio } from '@/components/Folio';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
@@ -16,6 +15,11 @@ function PortfolioHome() {
   const { data } = usePortfolioData();
   const curtainRef = useRef<CurtainHandle>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [heroRevealed, setHeroRevealed] = useState(false);
+
+  const handleIntroReveal = useCallback(() => {
+    setHeroRevealed(true);
+  }, []);
 
   const handleNavigate = useCallback((href: string, label: string) => {
     setDrawerOpen(false);
@@ -51,7 +55,7 @@ function PortfolioHome() {
 
     let vh = window.innerHeight;
     let vw = window.innerWidth;
-    let halfWidth = marqueeTrack ? marqueeTrack.scrollWidth / 2 : 0;
+    let halfWidth = 0;
 
     let marqueeX = 0;
     let marqueeDir = -1;
@@ -61,6 +65,7 @@ function PortfolioHome() {
     let heroVisible = true;
     let marqueeFrame = 0;
     let scrollFrame = 0;
+    let initFrame = 0;
 
     const measure = () => {
       vh = window.innerHeight;
@@ -156,9 +161,13 @@ function PortfolioHome() {
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', measure, { passive: true });
-    startMarquee();
+    initFrame = requestAnimationFrame(() => {
+      measure();
+      startMarquee();
+    });
 
     return () => {
+      cancelAnimationFrame(initFrame);
       cancelAnimationFrame(marqueeFrame);
       cancelAnimationFrame(scrollFrame);
       window.removeEventListener('scroll', onScroll);
@@ -175,7 +184,7 @@ function PortfolioHome() {
         Skip to content
       </a>
 
-      <Curtain ref={curtainRef} />
+      <Curtain ref={curtainRef} onIntroReveal={handleIntroReveal} />
 
       <Folio
         isOpen={drawerOpen}
@@ -185,6 +194,7 @@ function PortfolioHome() {
 
       <TitlePage
         settings={data.settings}
+        revealed={heroRevealed}
         onNavigate={handleNavigate}
         onOpenMenu={() => setDrawerOpen(true)}
       />
@@ -206,33 +216,31 @@ function PortfolioHome() {
 }
 
 export default function App() {
-  return (
-    <Routes>
-      <Route path="/" element={<PortfolioHome />} />
-      <Route
-        path="/admin/*"
-        element={
-          <Suspense
-            fallback={
-              <div
-                style={{
-                  minHeight: '100vh',
-                  background: '#141516',
-                  color: '#fff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                Loading Admin...
-              </div>
-            }
+  const isAdminRoute =
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+
+  if (isAdminRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div
+            style={{
+              minHeight: '100vh',
+              background: '#141516',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            <AdminPage />
-          </Suspense>
+            Loading Admin...
+          </div>
         }
-      />
-      <Route path="*" element={<PortfolioHome />} />
-    </Routes>
-  );
+      >
+        <AdminPage />
+      </Suspense>
+    );
+  }
+
+  return <PortfolioHome />;
 }

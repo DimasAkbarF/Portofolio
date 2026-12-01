@@ -176,6 +176,7 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
         aria-modal="true"
         aria-labelledby="project-dialog-title"
         aria-hidden={!selectedProject}
+        inert={!selectedProject}
         onClick={(e) => {
           if (e.target === e.currentTarget) setSelectedIdx(null);
         }}

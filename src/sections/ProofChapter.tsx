@@ -50,6 +50,8 @@ export function ProofChapter({ projects, certificates }: ProofChapterProps) {
                   <img
                     src={tile.src}
                     alt={copy === 0 ? tile.alt : ''}
+                    width={400}
+                    height={250}
                     loading="lazy"
                     decoding="async"
                   />
@@ -74,6 +76,8 @@ export function ProofChapter({ projects, certificates }: ProofChapterProps) {
                   <img
                     src={tile.src}
                     alt={copy === 0 ? tile.alt : ''}
+                    width={400}
+                    height={250}
                     loading="lazy"
                     decoding="async"
                   />

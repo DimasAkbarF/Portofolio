@@ -1,5 +1,4 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router';
 
 import '@fontsource/archivo/latin-400.css';
 import '@fontsource/archivo/latin-500.css';
@@ -14,11 +13,7 @@ const container = document.getElementById('root')!;
 // with createRoot so React doesn't try to hydrate root-page markup onto /admin.
 function mount() {
   const isRoot = window.location.pathname === '/' || window.location.pathname === '';
-  const tree = (
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  );
+  const tree = <App />;
 
   if (isRoot && container.hasChildNodes()) {
     hydrateRoot(container, tree);

@@ -141,6 +141,7 @@ export function Folio({ isOpen, onOpenChange, onNavigate }: FolioProps) {
         className={`drawer ${isOpen ? 'is-open' : ''}`.trim()}
         aria-label="Site navigation"
         aria-hidden={!isOpen}
+        inert={!isOpen}
       >
         <div className="drawer__grid" aria-hidden="true" />
         <svg

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import {
   changeAdminPassword,
   deleteCertificate,
@@ -454,9 +453,9 @@ export default function AdminPage() {
           {authError && (
             <>
               <div className="admin-banner admin-banner--error">{authError}</div>
-              <Link to="/" className="admin-btn admin-btn--primary" style={{ width: '100%' }}>
+              <a href="/" className="admin-btn admin-btn--primary" style={{ width: '100%' }}>
                 &larr; Kembali ke Portofolio
-              </Link>
+              </a>
             </>
           )}
         </div>
@@ -521,9 +520,9 @@ export default function AdminPage() {
           </form>
 
           <div style={{ marginTop: '1.25rem', textAlign: 'center' }}>
-            <Link to="/" style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)' }}>
+            <a href="/" style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)' }}>
               &larr; Kembali ke halaman utama
-            </Link>
+            </a>
           </div>
         </div>
       </div>
@@ -611,7 +610,7 @@ export default function AdminPage() {
 
         <div className="admin-sidebar-foot">
           <div style={{ padding: '0 0.5rem', wordBreak: 'break-all' }}>{auth.email}</div>
-          <Link to="/">&larr; Lihat Situs Publik</Link>
+          <a href="/">&larr; Lihat Situs Publik</a>
           <button type="button" onClick={handleSignOut}>
             Sign out
           </button>

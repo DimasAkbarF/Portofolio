@@ -47,6 +47,8 @@ export function RouteChapter({ timeline, certificates }: RouteChapterProps) {
                   <img
                     src={cert.image_url}
                     alt={`${cert.title} certificate from ${cert.issuer}`}
+                    width={400}
+                    height={280}
                     loading="lazy"
                     decoding="async"
                   />
