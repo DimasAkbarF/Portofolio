@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Magnetic } from '@/components/Magnetic';
+import { useLanguage } from '@/lib/i18n';
 import type { SiteSettings } from '@/lib/portfolio-api';
 
 type ColophonProps = {
@@ -7,6 +8,7 @@ type ColophonProps = {
 };
 
 export function Colophon({ settings }: ColophonProps) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = () => {
@@ -28,8 +30,8 @@ export function Colophon({ settings }: ColophonProps) {
       <div className="footer-outer">
         <div className="footer-grid-bg" aria-hidden="true" />
 
-        <footer id="contact" className="footer" data-dennis-footer>
-          <div className="footer-head">
+        <footer id="contact" className="footer" data-dennis-footer data-reveal>
+          <div className="footer-head reveal-stagger" style={{ '--enter-i': 0 } as CSSProperties}>
             {settings.footer_avatar_url && (
               <img
                 className="footer-avatar"
@@ -41,7 +43,7 @@ export function Colophon({ settings }: ColophonProps) {
                 decoding="async"
               />
             )}
-            <h2 className="footer-title">Let us build the next one properly.</h2>
+            <h2 className="footer-title">{t.footer.title}</h2>
           </div>
 
           <div className="footer-divider">
@@ -56,14 +58,14 @@ export function Colophon({ settings }: ColophonProps) {
                     className="btn-circle__text magnetic-inner"
                     data-magnetic-inner
                   >
-                    Get in touch
+                    {t.footer.getInTouch}
                   </span>
                 </a>
               </Magnetic>
             </div>
           </div>
 
-          <div className="footer-pills">
+          <div className="footer-pills reveal-stagger" style={{ '--enter-i': 1 } as CSSProperties}>
             <Magnetic strength={0.22} innerStrength={0.12}>
               <button
                 type="button"
@@ -96,9 +98,9 @@ export function Colophon({ settings }: ColophonProps) {
             </Magnetic>
           </div>
 
-          <div className="footer-meta">
+          <div className="footer-meta reveal-stagger" style={{ '--enter-i': 2 } as CSSProperties}>
             <div className="meta-col">
-              <small>Socials</small>
+              <small>{t.footer.socials}</small>
               <ul className="socials-list">
                 <li>
                   <a
@@ -132,7 +134,7 @@ export function Colophon({ settings }: ColophonProps) {
         role="status"
         aria-live="polite"
       >
-        Email copied: {settings.email}
+        {t.footer.emailCopied} {settings.email}
       </div>
     </>
   );

@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const DEFAULT_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*<>/';
 
+type CharState = {
+  char: string;
+  resolved: boolean;
+};
+
 type TextScrambleProps = {
   text: string;
   /** Starts decoding once true (e.g. after intro curtain lifts). Defaults to true. */
@@ -10,10 +15,14 @@ type TextScrambleProps = {
   delay?: number;
   /** Total decode duration in ms. */
   duration?: number;
-  /** Re-run decode subtly on pointer hover. */
+  /** Re-run decode on pointer hover. */
   replayOnHover?: boolean;
   className?: string;
 };
+
+function toResolvedChars(value: string): CharState[] {
+  return Array.from(value).map((char) => ({ char, resolved: true }));
+}
 
 function pickRandomGlyph(charset: string): string {
   return charset[Math.floor(Math.random() * charset.length)] ?? '#';
@@ -21,19 +30,18 @@ function pickRandomGlyph(charset: string): string {
 
 /**
  * Progressive left-to-right text scramble / decode effect.
- * Zero-CLS (invisible static flow placeholder + single-node overlay),
+ * Renders inline in natural document flow (no absolute overlay clipping),
  * SSR-safe, screen-reader safe, and respects `prefers-reduced-motion`.
  */
 export function TextScramble({
   text,
   trigger = true,
   delay = 0,
-  duration = 850,
+  duration = 900,
   replayOnHover = false,
   className,
 }: TextScrambleProps) {
-  const [displayText, setDisplayText] = useState(text);
-  const [scrambling, setScrambling] = useState(false);
+  const [chars, setChars] = useState<CharState[]>(() => toResolvedChars(text));
   const rafRef = useRef(0);
   const timerRef = useRef<number | null>(null);
   const isRunningRef = useRef(false);
@@ -58,33 +66,43 @@ export function TextScramble({
 
       if (typeof window === 'undefined') return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        setDisplayText(targetText);
-        setScrambling(false);
+        setChars(toResolvedChars(targetText));
         return;
       }
 
       const targetChars = Array.from(targetText);
       const total = targetChars.length;
       if (total === 0) {
-        setDisplayText('');
-        setScrambling(false);
+        setChars([]);
         return;
       }
 
       const begin = () => {
         isRunningRef.current = true;
-        setScrambling(true);
         const startTime = performance.now();
         let lastTick = 0;
-        const tickInterval = 42;
+        const tickInterval = 36;
 
-        const tick = (now: number) => {
+        const thresholds = targetChars.map((_, idx) => {
+          const ratio = total > 1 ? idx / (total - 1) : 1;
+          return 0.16 + ratio * 0.84;
+        });
+
+        // Show initial scrambled frame immediately
+        setChars(
+          targetChars.map((ch) =>
+            /\s/.test(ch)
+              ? { char: ch, resolved: true }
+              : { char: pickRandomGlyph(DEFAULT_CHARSET), resolved: false }
+          )
+        );
+
+        const frame = (now: number) => {
           const elapsed = now - startTime;
           const progress = Math.min(1, elapsed / duration);
 
           if (progress >= 1) {
-            setDisplayText(targetText);
-            setScrambling(false);
+            setChars(toResolvedChars(targetText));
             rafRef.current = 0;
             isRunningRef.current = false;
             return;
@@ -92,19 +110,20 @@ export function TextScramble({
 
           if (now - lastTick >= tickInterval) {
             lastTick = now;
-            const resolvedCount = Math.floor(Math.max(0, (progress - 0.12) / 0.88) * total);
-            let out = targetChars.slice(0, resolvedCount).join('');
-            for (let i = resolvedCount; i < total; i++) {
-              const ch = targetChars[i];
-              out += /\s/.test(ch) ? ch : pickRandomGlyph(DEFAULT_CHARSET);
-            }
-            setDisplayText(out);
+            setChars(
+              targetChars.map((ch, idx) => {
+                if (/\s/.test(ch) || progress >= thresholds[idx]) {
+                  return { char: ch, resolved: true };
+                }
+                return { char: pickRandomGlyph(DEFAULT_CHARSET), resolved: false };
+              })
+            );
           }
 
-          rafRef.current = requestAnimationFrame(tick);
+          rafRef.current = requestAnimationFrame(frame);
         };
 
-        rafRef.current = requestAnimationFrame(tick);
+        rafRef.current = requestAnimationFrame(frame);
       };
 
       if (startDelay > 0) {
@@ -122,8 +141,7 @@ export function TextScramble({
 
     if (!trigger) {
       if (textChanged) {
-        setDisplayText(text);
-        setScrambling(false);
+        setChars(toResolvedChars(text));
       }
       return;
     }
@@ -147,14 +165,16 @@ export function TextScramble({
       onMouseEnter={replayOnHover ? handleMouseEnter : undefined}
     >
       <span className="sr-only">{text}</span>
-      <span className="scramble-text__placeholder" aria-hidden="true">
-        {text}
-      </span>
-      <span
-        className={`scramble-text__live ${scrambling ? 'is-scrambling' : ''}`.trim()}
-        aria-hidden="true"
-      >
-        {displayText}
+      <span aria-hidden="true">
+        {chars.map((item, idx) =>
+          item.resolved ? (
+            item.char
+          ) : (
+            <span key={idx} className="scramble-glyph">
+              {item.char}
+            </span>
+          )
+        )}
       </span>
     </span>
   );
