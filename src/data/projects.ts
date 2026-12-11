@@ -14,6 +14,20 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    id: 'KlinikMedika',
+    title: 'Klinik Medika',
+    description:
+      'A modern multi-branch clinic platform featuring online doctor consultation booking, real-time queue tracking across polyclinics, medical record summaries, automated WhatsApp reminders, and dedicated Patient, Doctor, and Admin portals.',
+    tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Healthcare'],
+    image: '/assets/KlinikMedika.webp',
+    srcSet:
+      '/assets/KlinikMedika-400.webp 400w, /assets/KlinikMedika-800.webp 800w, /assets/KlinikMedika.webp 1440w',
+    links: {
+      live: 'https://klinik-medika.vercel.app/',
+    },
+    detailTarget: '#proof',
+  },
+  {
     id: 'TechFix',
     title: 'TechFix Software',
     description:
