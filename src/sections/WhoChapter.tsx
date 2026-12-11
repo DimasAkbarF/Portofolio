@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
 import { Magnetic } from '@/components/Magnetic';
-import { getSkillIcon } from '@/data/skills';
+import { getSkillLogo } from '@/data/skills';
+import { useLanguage } from '@/lib/i18n';
 import type { DbSkill, SiteSettings } from '@/lib/portfolio-api';
 
 type WhoChapterProps = {
@@ -10,15 +10,46 @@ type WhoChapterProps = {
 };
 
 export function WhoChapter({ settings, skills, onNavigate }: WhoChapterProps) {
+  const { t } = useLanguage();
+
   const handleAboutClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    onNavigate('#route', 'Route');
+    onNavigate('#route', t.nav.route);
+  };
+
+  const mid = Math.ceil(skills.length / 2);
+  const rowOne = skills.slice(0, mid);
+  const rowTwo = skills.slice(mid);
+
+  const renderPill = (skill: DbSkill, key: string, duplicate = false) => {
+    const meta = getSkillLogo(skill.name);
+    return (
+      <li
+        key={key}
+        className={`skill-tag ${duplicate ? 'skill-tag--dup' : ''}`.trim()}
+        data-invert-hover={meta?.invertOnHover ? 'true' : undefined}
+        aria-hidden={duplicate ? true : undefined}
+      >
+        {meta ? (
+          <img
+            className="skill-tag__logo"
+            src={meta.logo}
+            alt=""
+            width={30}
+            height={30}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : null}
+        <span>{skill.name}</span>
+      </li>
+    );
   };
 
   return (
     <section id="about" className="section-light" aria-labelledby="about-heading">
       <h2 id="about-heading" className="sr-only">
-        About Dimas Akbar
+        {t.about.heading}
       </h2>
 
       <div className="about-grid" data-reveal>
@@ -33,7 +64,7 @@ export function WhoChapter({ settings, skills, onNavigate }: WhoChapterProps) {
                 href="#route"
                 className="btn-circle btn-circle--photo"
                 onClick={handleAboutClick}
-                aria-label="About me"
+                aria-label={t.about.aboutMe}
               >
                 <img
                   className="btn-circle__photo"
@@ -47,7 +78,7 @@ export function WhoChapter({ settings, skills, onNavigate }: WhoChapterProps) {
                 <span className="btn-circle__scrim" aria-hidden="true" />
                 <span className="btn-circle__fill" aria-hidden="true" />
                 <span className="btn-circle__text magnetic-inner" data-magnetic-inner>
-                  About me
+                  {t.about.aboutMe}
                 </span>
               </a>
             </Magnetic>
@@ -57,34 +88,28 @@ export function WhoChapter({ settings, skills, onNavigate }: WhoChapterProps) {
 
       <div className="skills-strip reveal-fade" data-reveal>
         <span className="micro-label" style={{ marginBottom: 0 }}>
-          In The Kit
+          {t.about.inTheKit}
         </span>
-        <ul className="skills-pills" aria-label="Technical skills">
-          {skills.map((skill) => {
-            const meta = getSkillIcon(skill.name);
-            return (
-              <li
-                key={skill.id}
-                className="skill-tag"
-                data-invert-hover={meta?.invertOnHover ? 'true' : undefined}
-              >
-                {meta ? (
-                  <svg
-                    className="skill-tag__icon"
-                    viewBox="0 0 24 24"
-                    width={16}
-                    height={16}
-                    aria-hidden="true"
-                    style={{ '--skill-color': meta.color } as CSSProperties}
-                  >
-                    <path d={meta.icon.path} />
-                  </svg>
-                ) : null}
-                <span>{skill.name}</span>
-              </li>
-            );
-          })}
-        </ul>
+
+        <div className="skills-marquee-wrap" aria-label="Technical skills and tools">
+          {rowOne.length > 0 && (
+            <div className="skills-marquee">
+              <ul className="skills-track skills-track--left">
+                {rowOne.map((skill) => renderPill(skill, `r1-a-${skill.id}`))}
+                {rowOne.map((skill) => renderPill(skill, `r1-b-${skill.id}`, true))}
+              </ul>
+            </div>
+          )}
+
+          {rowTwo.length > 0 && (
+            <div className="skills-marquee">
+              <ul className="skills-track skills-track--right">
+                {rowTwo.map((skill) => renderPill(skill, `r2-a-${skill.id}`))}
+                {rowTwo.map((skill) => renderPill(skill, `r2-b-${skill.id}`, true))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

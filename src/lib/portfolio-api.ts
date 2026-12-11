@@ -16,6 +16,13 @@ const DEFAULT_SKILL_NAMES: Array<{ name: string; tier: 'core' | 'working' }> = [
   { name: 'GitHub', tier: 'working' },
   { name: 'Vite', tier: 'working' },
   { name: 'WordPress', tier: 'working' },
+  { name: 'Supabase', tier: 'working' },
+  { name: 'Vercel', tier: 'working' },
+  { name: 'Figma', tier: 'working' },
+  { name: 'FigCraft', tier: 'working' },
+  { name: 'Antigravity', tier: 'working' },
+  { name: 'Fedora', tier: 'working' },
+  { name: 'Bash', tier: 'working' },
 ];
 
 export type SiteSettings = {
@@ -98,6 +105,7 @@ export type AuthStatus = {
 };
 
 const DISCIPLINE_MAP: Record<string, string> = {
+  KlinikMedika: 'Clinic Booking, Live Queue & Portals',
   MyCash: 'Fullstack Billing & Supabase RLS',
   TechFix: 'Web Platform, Next.js & SEO',
   Tirtax: 'Web Application & UI Design',
@@ -106,6 +114,7 @@ const DISCIPLINE_MAP: Record<string, string> = {
 };
 
 const FRAME_BG_MAP: Record<string, string> = {
+  KlinikMedika: '#DCE8E6',
   MyCash: '#D8DDE4',
   TechFix: '#D6D3CE',
   Tirtax: '#DCE1DF',

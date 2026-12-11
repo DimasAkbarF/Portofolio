@@ -1,55 +1,46 @@
-import type { SimpleIcon } from 'simple-icons';
-import {
-  siGit,
-  siGithub,
-  siJavascript,
-  siMongodb,
-  siMysql,
-  siNextdotjs,
-  siNodedotjs,
-  siPostgresql,
-  siReact,
-  siTailwindcss,
-  siTypescript,
-  siVite,
-  siWordpress,
-} from 'simple-icons';
-
-export type Skill = {
+export type SkillLogo = {
   name: string;
-  icon: SimpleIcon;
-  color: string;
+  logo: string;
   invertOnHover?: boolean;
 };
 
-export const topSkills: Skill[] = [
-  { name: 'JavaScript', icon: siJavascript, color: '#F7DF1E' },
-  { name: 'TypeScript', icon: siTypescript, color: '#3178C6' },
-  { name: 'ReactJS', icon: siReact, color: '#087EA4' },
-  { name: 'Next.js', icon: siNextdotjs, color: '#111111', invertOnHover: true },
-  { name: 'PostgreSQL', icon: siPostgresql, color: '#4169E1' },
-  { name: 'Tailwind CSS', icon: siTailwindcss, color: '#06B6D4' },
+export const topSkills: SkillLogo[] = [
+  { name: 'JavaScript', logo: '/assets/logos/javascript.svg' },
+  { name: 'TypeScript', logo: '/assets/logos/typescript.svg' },
+  { name: 'ReactJS', logo: '/assets/logos/react.svg' },
+  { name: 'Next.js', logo: '/assets/logos/nextjs.svg', invertOnHover: true },
+  { name: 'Tailwind CSS', logo: '/assets/logos/tailwindcss.svg' },
+  { name: 'Node.js', logo: '/assets/logos/nodejs.svg' },
+  { name: 'Vite', logo: '/assets/logos/vite.svg' },
+  { name: 'WordPress', logo: '/assets/logos/wordpress.svg' },
+  { name: 'PostgreSQL', logo: '/assets/logos/postgresql.svg' },
+  { name: 'MySQL', logo: '/assets/logos/mysql.svg' },
 ];
 
-export const bottomSkills: Skill[] = [
-  { name: 'Git', icon: siGit, color: '#F05032' },
-  { name: 'MySQL', icon: siMysql, color: '#4479A1' },
-  { name: 'Node.js', icon: siNodedotjs, color: '#5FA04E' },
-  { name: 'MongoDB', icon: siMongodb, color: '#47A248' },
-  { name: 'GitHub', icon: siGithub, color: '#181717', invertOnHover: true },
-  { name: 'Vite', icon: siVite, color: '#646CFF' },
-  { name: 'WordPress', icon: siWordpress, color: '#21759B' },
+export const bottomSkills: SkillLogo[] = [
+  { name: 'MongoDB', logo: '/assets/logos/mongodb.svg' },
+  { name: 'Supabase', logo: '/assets/logos/supabase.svg' },
+  { name: 'Vercel', logo: '/assets/logos/vercel.svg', invertOnHover: true },
+  { name: 'Git', logo: '/assets/logos/git.svg' },
+  { name: 'GitHub', logo: '/assets/logos/github.svg', invertOnHover: true },
+  { name: 'Figma', logo: '/assets/logos/figma.svg' },
+  { name: 'FigCraft', logo: '/assets/logos/figcraft.svg' },
+  { name: 'Antigravity', logo: '/assets/logos/antigravity.webp' },
+  { name: 'Fedora', logo: '/assets/logos/fedora.svg' },
+  { name: 'Bash', logo: '/assets/logos/bash.svg' },
 ];
 
-const SKILL_ICON_MAP: Record<string, Skill> = {};
+const SKILL_LOGO_MAP: Record<string, SkillLogo> = {};
 for (const skill of [...topSkills, ...bottomSkills]) {
-  SKILL_ICON_MAP[skill.name.toLowerCase()] = skill;
+  SKILL_LOGO_MAP[skill.name.toLowerCase()] = skill;
 }
-SKILL_ICON_MAP['react'] = topSkills[2];
-SKILL_ICON_MAP['nextjs'] = topSkills[3];
-SKILL_ICON_MAP['nodejs'] = bottomSkills[2];
-SKILL_ICON_MAP['tailwind'] = topSkills[5];
+SKILL_LOGO_MAP['react'] = topSkills[2];
+SKILL_LOGO_MAP['nextjs'] = topSkills[3];
+SKILL_LOGO_MAP['tailwind'] = topSkills[4];
+SKILL_LOGO_MAP['nodejs'] = topSkills[5];
+SKILL_LOGO_MAP['gnu bash'] = bottomSkills[9];
+SKILL_LOGO_MAP['shell'] = bottomSkills[9];
 
-export function getSkillIcon(name: string): Skill | null {
-  return SKILL_ICON_MAP[name.trim().toLowerCase()] ?? null;
+export function getSkillLogo(name: string): SkillLogo | null {
+  return SKILL_LOGO_MAP[name.trim().toLowerCase()] ?? null;
 }

@@ -40,15 +40,23 @@ if (!dbUrl) {
 
 const sql = neon(dbUrl);
 
-async function seedMedia(relPath, slugKey) {
+async function seedMedia(relPath, slugKey, updateExisting = false) {
   const abs = path.join(root, relPath);
   const existing = await sql`SELECT id FROM media_files WHERE slug = ${slugKey} LIMIT 1`;
-  if (existing.length > 0) {
+  if (existing.length > 0 && !updateExisting) {
     return `/api/media?id=${existing[0].id}`;
   }
   const buf = fs.readFileSync(abs);
   const b64 = buf.toString('base64');
   const filename = path.basename(abs);
+  if (existing.length > 0) {
+    await sql`
+      UPDATE media_files
+      SET filename = ${filename}, mime_type = 'image/webp', data_base64 = ${b64}, size_bytes = ${buf.length}
+      WHERE id = ${existing[0].id}
+    `;
+    return `/api/media?id=${existing[0].id}`;
+  }
   const inserted = await sql`
     INSERT INTO media_files (slug, filename, mime_type, data_base64, size_bytes)
     VALUES (${slugKey}, ${filename}, 'image/webp', ${b64}, ${buf.length})
@@ -156,8 +164,9 @@ async function main() {
   await sql`INSERT INTO site_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING`;
 
   console.log('Uploading existing project & certificate photos into Neon media_files...');
+  const imgKlinikMedika = await seedMedia('public/assets/KlinikMedika-800.webp', 'project-klinikmedika', true);
   const imgMyCash = await seedMedia('public/assets/MyCash-800.webp', 'project-mycash');
-  const imgTechFix = await seedMedia('public/assets/Tech-800.webp', 'project-techfix');
+  const imgTechFix = await seedMedia('public/assets/Tech-800.webp', 'project-techfix', true);
   const imgTirtax = await seedMedia('public/assets/pajakweb-800.webp', 'project-tirtax');
   const imgKernel = await seedMedia('public/assets/Kernel-800.webp', 'project-kernel');
   const imgMagisk = await seedMedia('public/assets/module-800.webp', 'project-magisk');
@@ -170,6 +179,19 @@ async function main() {
 
   console.log('Seeding projects...');
   const projectSeeds = [
+    {
+      slug: 'klinik-medika',
+      title: 'Klinik Medika',
+      discipline: 'Clinic Booking, Live Queue & Portals',
+      description:
+        'A modern multi-branch clinic platform featuring online doctor consultation booking, real-time queue tracking across polyclinics, medical record summaries, automated WhatsApp reminders, and dedicated Patient, Doctor, and Admin portals.',
+      tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Healthcare'],
+      image_url: imgKlinikMedika,
+      frame_bg: '#DCE8E6',
+      live_url: 'https://klinik-medika.vercel.app/',
+      source_url: null,
+      sort_order: 0,
+    },
     {
       slug: 'mycash',
       title: 'MyCash',
@@ -298,6 +320,13 @@ async function main() {
     ['GitHub', 'working', 11],
     ['Vite', 'working', 12],
     ['WordPress', 'working', 13],
+    ['Supabase', 'working', 14],
+    ['Vercel', 'working', 15],
+    ['Figma', 'working', 16],
+    ['FigCraft', 'working', 17],
+    ['Antigravity', 'working', 18],
+    ['Fedora', 'working', 19],
+    ['Bash', 'working', 20],
   ];
   for (const [name, tier, order] of skillSeeds) {
     await sql`
