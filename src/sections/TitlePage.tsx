@@ -1,5 +1,7 @@
+import { LanguageSwitch } from '@/components/LanguageProvider';
 import { Magnetic } from '@/components/Magnetic';
 import { TextScramble } from '@/components/TextScramble';
+import { useLanguage } from '@/lib/i18n';
 import type { SiteSettings } from '@/lib/portfolio-api';
 
 type TitlePageProps = {
@@ -10,57 +12,64 @@ type TitlePageProps = {
 };
 
 export function TitlePage({ settings, revealed = false, onNavigate, onOpenMenu }: TitlePageProps) {
+  const { t } = useLanguage();
+
   const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, href: string, label: string) => {
     e.preventDefault();
     onNavigate(href, label);
   };
 
-  const locationParts = settings.location_text.split(' in ');
+  const locSep = settings.location_text.includes(' di ') ? ' di ' : ' in ';
+  const locationParts = settings.location_text.split(locSep);
 
   return (
     <header id="top" className="hero">
       <div className="hero-grid-bg" aria-hidden="true" />
 
       <nav className="nav" aria-label="Top navigation">
-        <ul className="nav-links">
-          <li>
-            <Magnetic strength={0.24}>
-              <a href="#work" onClick={(e) => handleLink(e, '#work', 'Work')}>
-                Work
-              </a>
-            </Magnetic>
-          </li>
-          <li>
-            <Magnetic strength={0.24}>
-              <a href="#about" onClick={(e) => handleLink(e, '#about', 'About')}>
-                About
-              </a>
-            </Magnetic>
-          </li>
-          <li>
-            <Magnetic strength={0.24}>
-              <a href="#route" onClick={(e) => handleLink(e, '#route', 'Route')}>
-                Route
-              </a>
-            </Magnetic>
-          </li>
-          <li>
-            <Magnetic strength={0.24}>
-              <a href="#contact" onClick={(e) => handleLink(e, '#contact', 'Contact')}>
-                Contact
-              </a>
-            </Magnetic>
-          </li>
-        </ul>
+        <LanguageSwitch />
 
-        <button
-          type="button"
-          className="nav-mobile-btn"
-          onClick={onOpenMenu}
-          aria-label="Open navigation menu"
-        >
-          Menu
-        </button>
+        <div className="nav-right">
+          <ul className="nav-links">
+            <li>
+              <Magnetic strength={0.24}>
+                <a href="#work" onClick={(e) => handleLink(e, '#work', t.nav.work)}>
+                  {t.nav.work}
+                </a>
+              </Magnetic>
+            </li>
+            <li>
+              <Magnetic strength={0.24}>
+                <a href="#about" onClick={(e) => handleLink(e, '#about', t.nav.about)}>
+                  {t.nav.about}
+                </a>
+              </Magnetic>
+            </li>
+            <li>
+              <Magnetic strength={0.24}>
+                <a href="#route" onClick={(e) => handleLink(e, '#route', t.nav.route)}>
+                  {t.nav.route}
+                </a>
+              </Magnetic>
+            </li>
+            <li>
+              <Magnetic strength={0.24}>
+                <a href="#contact" onClick={(e) => handleLink(e, '#contact', t.nav.contact)}>
+                  {t.nav.contact}
+                </a>
+              </Magnetic>
+            </li>
+          </ul>
+
+          <button
+            type="button"
+            className="nav-mobile-btn"
+            onClick={onOpenMenu}
+            aria-label={t.nav.openMenu}
+          >
+            {t.nav.menu}
+          </button>
+        </div>
       </nav>
 
       <div className="hero-center">
@@ -69,16 +78,16 @@ export function TitlePage({ settings, revealed = false, onNavigate, onOpenMenu }
           <TextScramble
             text={settings.hero_badge}
             trigger={revealed}
-            delay={40}
-            duration={720}
+            delay={380}
+            duration={850}
           />
         </span>
         <p className="hero-statement">
           <TextScramble
             text={settings.hero_statement}
             trigger={revealed}
-            delay={140}
-            duration={920}
+            delay={460}
+            duration={1150}
             replayOnHover
           />
         </p>
@@ -91,7 +100,7 @@ export function TitlePage({ settings, revealed = false, onNavigate, onOpenMenu }
               <>
                 {locationParts[0]}
                 <br />
-                in {locationParts[1]}
+                {locSep.trim()} {locationParts[1]}
               </>
             ) : (
               settings.location_text

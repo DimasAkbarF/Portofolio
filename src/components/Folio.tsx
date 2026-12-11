@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LanguageSwitch } from '@/components/LanguageProvider';
 import { Magnetic } from '@/components/Magnetic';
+import { useLanguage } from '@/lib/i18n';
 
 type NavItem = {
-  id: string;
+  id: 'top' | 'work' | 'about' | 'route' | 'contact';
   href: string;
-  label: string;
+  key: 'home' | 'work' | 'about' | 'route' | 'contact';
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'top', href: '#top', label: 'Home' },
-  { id: 'work', href: '#work', label: 'Work' },
-  { id: 'about', href: '#about', label: 'About' },
-  { id: 'route', href: '#route', label: 'Route' },
-  { id: 'contact', href: '#contact', label: 'Contact' },
+  { id: 'top', href: '#top', key: 'home' },
+  { id: 'work', href: '#work', key: 'work' },
+  { id: 'about', href: '#about', key: 'about' },
+  { id: 'route', href: '#route', key: 'route' },
+  { id: 'contact', href: '#contact', key: 'contact' },
 ];
 
 type FolioProps = {
@@ -26,6 +28,7 @@ type FolioProps = {
  * Appears smoothly once the viewport scrolls past the top hero threshold.
  */
 export function Folio({ isOpen, onOpenChange, onNavigate }: FolioProps) {
+  const { t } = useLanguage();
   const [fabVisible, setFabVisible] = useState(false);
   const [activeId, setActiveId] = useState('top');
   const curvePathRef = useRef<SVGPathElement>(null);
@@ -105,7 +108,7 @@ export function Folio({ isOpen, onOpenChange, onNavigate }: FolioProps) {
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, item: NavItem) => {
     e.preventDefault();
     onOpenChange(false);
-    onNavigate(item.href, item.label);
+    onNavigate(item.href, t.nav[item.key]);
   };
 
   return (
@@ -117,7 +120,7 @@ export function Folio({ isOpen, onOpenChange, onNavigate }: FolioProps) {
           <button
             type="button"
             style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={isOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={isOpen}
             aria-controls="site-drawer"
             onClick={() => onOpenChange(!isOpen)}
@@ -154,14 +157,17 @@ export function Folio({ isOpen, onOpenChange, onNavigate }: FolioProps) {
         </svg>
 
         <div className="drawer__content">
-          <div className="drawer__label">Navigation</div>
+          <div className="drawer__label-row">
+            <div className="drawer__label">{t.nav.navigation}</div>
+            <LanguageSwitch />
+          </div>
           <nav aria-label="Primary drawer">
             <ul className="drawer__nav">
               {NAV_ITEMS.map((item) => (
                 <li key={item.id} className={activeId === item.id ? 'is-active' : undefined}>
                   <span className="drawer__dot" aria-hidden="true" />
                   <a href={item.href} onClick={(e) => handleNavClick(e, item)}>
-                    {item.label}
+                    {t.nav[item.key]}
                   </a>
                 </li>
               ))}
@@ -170,7 +176,7 @@ export function Folio({ isOpen, onOpenChange, onNavigate }: FolioProps) {
         </div>
 
         <div className="drawer__foot">
-          <small>Socials</small>
+          <small>{t.nav.socials}</small>
           <ul className="drawer__socials">
             <li>
               <a

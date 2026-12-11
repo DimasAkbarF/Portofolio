@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Magnetic } from '@/components/Magnetic';
+import { useLanguage } from '@/lib/i18n';
 import type { DbProject } from '@/lib/portfolio-api';
 
 type WorkChapterProps = {
@@ -8,6 +9,7 @@ type WorkChapterProps = {
 };
 
 export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
+  const { t } = useLanguage();
   const [hoveredIdx, setHoveredIdx] = useState(0);
   const [cursorActive, setCursorActive] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -80,7 +82,7 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
   return (
     <section id="work" className="work-section" aria-labelledby="work-heading">
       <h2 id="work-heading" className="micro-label">
-        Recent Work
+        {t.work.heading}
       </h2>
 
       {/* Dual-speed floating filmstrip modal (Desktop) */}
@@ -117,15 +119,16 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
         className={`cursor-view ${cursorActive ? 'active' : ''}`.trim()}
         aria-hidden="true"
       >
-        View
+        {t.work.view}
       </div>
 
-      <div className="work-list" onMouseLeave={() => setCursorActive(false)}>
+      <div className="work-list" data-reveal onMouseLeave={() => setCursorActive(false)}>
         {projects.map((project, i) => (
           <button
             key={project.id}
             type="button"
-            className="work-row"
+            className="work-row reveal-stagger"
+            style={{ '--enter-i': i } as CSSProperties}
             onMouseEnter={(e) => {
               pointerRef.current.x = e.clientX;
               pointerRef.current.y = e.clientY;
@@ -163,7 +166,7 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
           >
             <span className="btn-pill__fill" aria-hidden="true" />
             <span className="btn-pill__text magnetic-inner" data-magnetic-inner>
-              More work <sup>{projects.length}</sup>
+              {t.work.moreWork} <sup>{projects.length}</sup>
             </span>
           </a>
         </Magnetic>
@@ -192,7 +195,7 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
                 type="button"
                 className="dialog-close"
                 onClick={() => setSelectedIdx(null)}
-                aria-label="Close project details"
+                aria-label={t.work.closeDetails}
               >
                 &times;
               </button>
@@ -217,7 +220,7 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
             <p className="dialog-cat">{selectedProject.discipline}</p>
             <p className="dialog-desc">{selectedProject.description}</p>
 
-            <ul className="skills-pills" aria-label="Technologies used">
+            <ul className="skills-pills" aria-label={t.work.techUsed}>
               {selectedProject.tags.map((tag) => (
                 <li key={tag} className="skill-tag">
                   {tag}
@@ -234,7 +237,7 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
                   className="btn-pill"
                 >
                   <span className="btn-pill__fill" aria-hidden="true" />
-                  <span className="btn-pill__text">Live Website &#8599;</span>
+                  <span className="btn-pill__text">{t.work.liveWebsite} &#8599;</span>
                 </a>
               )}
               {selectedProject.source_url && (
@@ -245,7 +248,7 @@ export function WorkChapter({ projects, githubUrl }: WorkChapterProps) {
                   className="btn-pill"
                 >
                   <span className="btn-pill__fill" aria-hidden="true" />
-                  <span className="btn-pill__text">Source Code &#8599;</span>
+                  <span className="btn-pill__text">{t.work.sourceCode} &#8599;</span>
                 </a>
               )}
             </div>

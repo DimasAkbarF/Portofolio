@@ -1,7 +1,14 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Curtain, type CurtainHandle } from '@/components/Curtain';
 import { Folio } from '@/components/Folio';
+import { LanguageProvider } from '@/components/LanguageProvider';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
+import {
+  localizeProject,
+  localizeSettings,
+  localizeTimelineItem,
+  useLanguage,
+} from '@/lib/i18n';
 import { TitlePage } from '@/sections/TitlePage';
 import { WhoChapter } from '@/sections/WhoChapter';
 import { WorkChapter } from '@/sections/WorkChapter';
@@ -11,11 +18,22 @@ import { Colophon } from '@/sections/Colophon';
 
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
 
-function PortfolioHome() {
+function PortfolioHomeContent() {
   const { data } = usePortfolioData();
+  const { lang, t } = useLanguage();
   const curtainRef = useRef<CurtainHandle>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [heroRevealed, setHeroRevealed] = useState(false);
+
+  const settings = useMemo(() => localizeSettings(data.settings, lang), [data.settings, lang]);
+  const projects = useMemo(
+    () => data.projects.map((p) => localizeProject(p, lang)),
+    [data.projects, lang]
+  );
+  const timeline = useMemo(
+    () => data.timeline.map((item) => localizeTimelineItem(item, lang)),
+    [data.timeline, lang]
+  );
 
   const handleIntroReveal = useCallback(() => {
     setHeroRevealed(true);
@@ -41,7 +59,7 @@ function PortfolioHome() {
           }
         }
       },
-      { threshold: 0.14 }
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
     );
     document.querySelectorAll('[data-reveal]').forEach((el) => revealObs.observe(el));
 
@@ -181,7 +199,7 @@ function PortfolioHome() {
   return (
     <>
       <a className="skip-link" href="#main-content">
-        Skip to content
+        {t.skipToContent}
       </a>
 
       <Curtain ref={curtainRef} onIntroReveal={handleIntroReveal} />
@@ -193,7 +211,7 @@ function PortfolioHome() {
       />
 
       <TitlePage
-        settings={data.settings}
+        settings={settings}
         revealed={heroRevealed}
         onNavigate={handleNavigate}
         onOpenMenu={() => setDrawerOpen(true)}
@@ -201,17 +219,25 @@ function PortfolioHome() {
 
       <main id="main-content" tabIndex={-1}>
         <WhoChapter
-          settings={data.settings}
+          settings={settings}
           skills={data.skills}
           onNavigate={handleNavigate}
         />
-        <WorkChapter projects={data.projects} githubUrl={data.settings.github_url} />
-        <ProofChapter projects={data.projects} certificates={data.certificates} />
-        <RouteChapter timeline={data.timeline} certificates={data.certificates} />
+        <WorkChapter projects={projects} githubUrl={settings.github_url} />
+        <ProofChapter projects={projects} certificates={data.certificates} />
+        <RouteChapter timeline={timeline} />
       </main>
 
-      <Colophon settings={data.settings} />
+      <Colophon settings={settings} />
     </>
+  );
+}
+
+function PortfolioHome() {
+  return (
+    <LanguageProvider>
+      <PortfolioHomeContent />
+    </LanguageProvider>
   );
 }
 
